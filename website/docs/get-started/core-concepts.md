@@ -130,7 +130,7 @@ x-eve:
     - source: ./packs/my-pack   # skills at packs/my-pack/skills/<name>/SKILL.md
 ```
 
-In a job, Eve links the packs from files already in the checkout, so skills cost the job almost nothing. Do not install skills in `.eve/hooks/on-clone.sh`: `eve skills install` fetches and reinstalls every source, which adds over a minute to each job in a sandboxed runner. To give jobs remote packs, pin and vendor them as described in [In Eve jobs: fast starts](../guides/skills.md#in-eve-jobs-fast-starts).
+In a job, Eve links the packs from files already in the checkout, so skills cost the job almost nothing. Do not install skills in `.eve/hooks/on-clone.sh`: `eve skills install` fetches and reinstalls every source, which adds 15 seconds or more to each job in a sandboxed runner. To give jobs remote packs, pin and vendor them as described in [In Eve jobs: fast starts](../guides/skills.md#in-eve-jobs-fast-starts).
 
 :::note
 Do **not** commit `.agents/skills/` or `.claude/skills/`. They are generated artifacts and should be gitignored so they can be refreshed from source packs on demand.
