@@ -716,7 +716,7 @@ AgentPacks import agent, team, chat, and skills configuration from external repo
 
 ```yaml
 x-eve:
-  # Default agents to install skills for (defaults to [claude-code])
+  # Default agents to install skills for (defaults to [claude-code, codex, gemini-cli, pi])
   install_agents: [claude-code, codex, gemini-cli]
 
   packs:
