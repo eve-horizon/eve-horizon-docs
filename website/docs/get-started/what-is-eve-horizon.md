@@ -56,9 +56,9 @@ Agents, skills, and teams are distributed through **Agent Packs** — composable
 ```yaml
 x-eve:
   packs:
-    - source: eve-horizon/eve-skillpacks
+    - source: eve-horizon/eve-software-factory
       ref: abc123...
-    - source: ./skillpacks/my-team
+    - source: ./packs/my-team
 ```
 
 Packs define how agents work together. A pack might define a **software factory** — agents that take ideas from brief to production — or a **review council**, an **incident response team**, or any other knowledge-work pattern. Teams coordinate through dispatch modes (fanout, council, relay) with persistent coordination threads.

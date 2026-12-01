@@ -81,7 +81,7 @@ Repository policy files (for example `AGENTS.md` or `CLAUDE.md`) are part of run
 
 ## Skills
 
-**Skills** are reusable AI capabilities defined in `SKILL.md` files following the OpenSkills format. They live in your repository under `.agents/skills/` and are loaded by the agent harness at runtime.
+**Skills** are reusable AI capabilities defined in `SKILL.md` files following the OpenSkills format. Agents find them under `.agents/skills/` in the checkout, where the agent harness loads them at runtime.
 
 A skill is a directory containing:
 - `SKILL.md` — instructions in imperative form
@@ -103,53 +103,34 @@ To review a pull request:
 3. Post a structured review with actionable feedback
 ```
 
-Skills are installed from **skill packs** that are declared in two ways: `skills.txt` entries or `x-eve.packs` in `.eve/manifest.yaml`. The standard repository pattern is to keep pack sources in a root `skills.txt` and install them with `eve skills install`.
+Skills come from **skill packs**, declared in two places for two audiences:
 
-### Standard skill flow
+- **Runtime skills** are AgentPacks under `x-eve.packs` in `.eve/manifest.yaml`. By default they are the skills agents get in Eve jobs. Eve links them into `.agents/skills/` when it clones the repository, before any hook runs.
+- **Developer skills** are for the coding agent you work with in a local checkout. `eve skills install` installs the manifest's packs plus the sources listed in a root `skills.txt`.
 
-Use this flow to keep local and remote skill sources in one place:
+### Skill flow
 
 ```mermaid
-flowchart LR
-  A[skills.txt in repo root] --> B["eve skills install"]
-  B --> C[.agents/skills/]
-  B --> D[.claude/skills (symlink)]
-  E[Repo clone / job bootstrap] --> F[.eve/hooks/on-clone.sh]
-  F --> B
-  C --> G[Harness skill runtime]
+graph LR
+  subgraph Job["Eve job"]
+    P["x-eve.packs"] --> L[".agents/skills/"]
+    L --> H["on-clone hook"]
+    H --> R["Harness"]
+  end
+  subgraph Local["Local checkout"]
+    T["packs + skills.txt"] --> I["eve skills install"]
+    I --> S[".agents/skills/"]
+  end
 ```
 
-```txt
-skills.txt
-
-./skillpacks/*                 # all in-repo packs and directories
-./skillpacks/eve-work/*        # team-local pack
-https://github.com/acme/custom-skills   # remote pack source
+```yaml
+# .eve/manifest.yaml
+x-eve:
+  packs:
+    - source: ./packs/my-pack   # skills at packs/my-pack/skills/<name>/SKILL.md
 ```
 
-```bash
-# One-time bootstrap in the repo
-eve skills install
-
-# Keep periodic updates in sync with published packs
-eve skills install
-```
-
-Add a small `on-clone` hook so all job runs install the same skills as your local workflow:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-cd "$(git rev-parse --show-toplevel)"
-if [ -x "./bin/eh" ]; then
-  ./bin/eh skills install
-else
-  eve skills install
-fi
-```
-
-`on-clone` runs this command automatically whenever a worker clones the repository, so CI and jobs see the same skill set as developers.
+In a job, Eve links the packs from files already in the checkout, so skills cost the job almost nothing. Do not install skills in `.eve/hooks/on-clone.sh`: `eve skills install` fetches and reinstalls every source, which adds over a minute to each job in a sandboxed runner. To give jobs remote packs, pin and vendor them as described in [In Eve jobs: fast starts](../guides/skills.md#in-eve-jobs-fast-starts).
 
 :::note
 Do **not** commit `.agents/skills/` or `.claude/skills/`. They are generated artifacts and should be gitignored so they can be refreshed from source packs on demand.

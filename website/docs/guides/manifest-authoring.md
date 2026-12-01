@@ -517,20 +517,22 @@ x-eve:
 
   packs:
     # Local pack
-    - source: ./skillpacks/my-pack
+    - source: ./packs/my-pack
 
     # Remote pack (ref required for remote sources)
-    - source: eve-horizon/eve-skillpacks
+    - source: eve-horizon/eve-software-factory
       ref: 0123456789abcdef0123456789abcdef01234567
 
     # Per-pack agent override
-    - source: ./skillpacks/claude-only
+    - source: ./packs/claude-only
       install_agents: [claude-code]
 ```
 
 - `source` can be a local path, `owner/repo`, `github:owner/repo`, or a git URL.
 - Remote sources require `ref` as a 40-character git SHA.
-- Packs are resolved by [eve agents sync](/docs/reference/cli-appendix#eve-agents-sync) and locked in `.eve/packs.lock.yaml`.
+- A pack keeps its skills under a `skills/` directory (`skills/<name>/SKILL.md`).
+- Packs are resolved by [eve project sync](/docs/reference/cli-appendix#eve-project-sync) and locked in `.eve/packs.lock.yaml`. Commit the lockfile.
+- These packs are the skills Eve jobs get by default. See [In Eve jobs: fast starts](./skills.md#in-eve-jobs-fast-starts).
 - Use `eve packs status` to check lockfile state and drift.
 - Use `_remove: true` to omit pack-provided entries in overlays:
 
