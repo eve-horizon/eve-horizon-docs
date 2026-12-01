@@ -8,7 +8,7 @@ sidebar_position: 5
 
 Skills are portable instructions that tell agents how to perform specialized tasks. They follow Anthropic's SKILL.md format — a markdown file with frontmatter metadata and imperative instructions. Skill packs bundle related skills for distribution.
 
-Eve supports two installation paths: **AgentPacks** via `x-eve.packs` in the manifest (preferred) and a root `skills.txt` manifest. Most teams keep in-repo and remote pack sources in `skills.txt` and run `eve skills install`.
+Eve has two kinds of skills. **Runtime skills** are AgentPacks declared under `x-eve.packs` in the manifest: they are what agents get inside Eve jobs, and Eve puts them in place before any hook runs. **Developer skills** are listed in a root `skills.txt` and installed with `eve skills install` in a local checkout, for the coding agent you work with.
 
 ## What are skills?
 
@@ -159,19 +159,26 @@ Remote sources require a 40-character SHA in the `ref` field. Add `packs` to sco
 
 Packs are resolved during `eve agents sync`, which reads the manifest, resolves all pack sources, and writes `.eve/packs.lock.yaml`.
 
-### Automatic installation
+### In Eve jobs: fast starts
 
-When a job runs, the worker clones the repository and executes `.eve/hooks/on-clone.sh`, which installs skills automatically. No manual installation is needed for CI/CD or agent job execution.
+When a job runs, Eve clones the repository and copies the runtime skills (the manifest's AgentPacks) into `.agents/skills/` **before** `.eve/hooks/on-clone.sh` runs, from files already in the checkout. Done this way, skills cost a job almost nothing. To keep it that way:
 
-Use this minimal hook to keep clone-time install behavior consistent for all jobs:
+1. **Put what jobs need in AgentPacks** (`x-eve.packs`), pinned in `.eve/packs.lock.yaml`. Jobs get these and nothing else. To give jobs part of a published pack, pin it with a subset (`packs: [eve-work]`).
+2. **Vendor remote packs.** Run `eve skills materialize manifest` and commit `.eve/materialized-skills/`. Jobs read that copy and never fetch; a remote pack that is not vendored fails the job with a message saying to vendor it. Re-run after changing a pack's `ref`.
+3. **Never install skills in the on-clone hook or in a job.** `eve skills install` is the developer command: it re-resolves every source, fetches remote ones and installs each through the `skills` CLI. In a sandboxed runner that is over a minute per job before the agent starts.
+4. **Keep `skills.txt` for developers.** Its sources (for example `eve-horizon/eve-skillpacks`) are for local checkouts; jobs do not get them.
+5. **Tell agents.** If `AGENTS.md` says "run `eve skills install` first", add "skip it in an Eve job (`EVE_JOB_ID` is set)".
+
+The on-clone hook can then do other setup, or just report:
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(git rev-parse --show-toplevel)"
-eve skills install
+echo "[on-clone] Skills already materialized by runtime"
 ```
+
+A job's `skills_materialized` event (`eve job follow`) shows how many skills were materialized and how long it took.
 
 ## Creating a custom skill
 

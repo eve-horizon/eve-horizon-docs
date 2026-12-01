@@ -273,15 +273,16 @@ For skills.txt, add `./skillpacks/my-pack/*`. For AgentPacks, add the source und
 
 Skills are integrated into the Eve job execution flow at multiple points.
 
-### Worker-side installation
+### Runtime materialization
 
-When a job runs, the worker handles skill installation automatically:
+When a job runs, the worker (or agent runtime) puts the runtime skills in place before any hook:
 
-1. Worker clones the repository.
-2. `.eve/hooks/on-clone.sh` executes.
-3. The hook prefers `./bin/eh skills install` when the project provides it.
-4. If `.agents/skills/` is already tracked in the repo, installation is skipped.
-5. Fallback: `eve-skills install` (a minimal helper bundled in worker images).
+1. The repository is cloned (or reused).
+2. The manifest's AgentPacks are materialized into `.agents/skills/<name>/`: local packs from the checkout, remote packs from their vendored copy in `.eve/materialized-skills/` (no network). Claude Code gets `.claude/skills` and Pi `.pi/skills`; Codex and Gemini read `.agents/skills/`.
+3. `.eve/hooks/on-clone.sh` runs. It should not install skills: `eve skills install` there fetches and reinstalls them in every job.
+4. The harness starts with skills in place.
+
+`skills.txt` sources are developer skills for local checkouts and are not materialized in jobs. See [Skills & Skill Packs](../guides/skills.md#in-eve-jobs-fast-starts) for the fast-start checklist.
 
 Install targets (`.agents/skills/`, `.claude/skills/`) are always gitignored. Tracked sources live under repo-local pack paths and are listed in `skills.txt` or resolved from `packs.lock.yaml`.
 
