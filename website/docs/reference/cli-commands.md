@@ -97,7 +97,7 @@ Profiles store persistent defaults so you do not need to repeat `--org`, `--proj
 | [eve agents delete](/docs/reference/cli-appendix#eve-agents) | Delete an agent -- `eve agents delete <slug> [--project=]` |
 | [eve agents delete-team](/docs/reference/cli-appendix#eve-agents) | Delete a team -- `eve agents delete-team <team_id> [--project=]` |
 | [eve packs](/docs/reference/cli-appendix#eve-packs) | Manage AgentPack lockfile and resolution |
-| [eve skills](/docs/reference/cli-appendix#eve-skills) | Install skills from manifest-defined packs (`x-eve.packs`) and `skills.txt` sources |
+| [eve skills](/docs/reference/cli-appendix#eve-skills) | Install developer skills from manifest-defined packs (`x-eve.packs`) and `skills.txt` sources, or materialize runtime skills |
 | [eve chat](/docs/reference/cli-appendix#eve-chat) | Simulate chat messages for gateway testing |
 | [eve thread](/docs/reference/cli-appendix#eve-thread) | Manage org-scoped coordination threads for agent teams |
 | [eve thread delete](/docs/reference/cli-appendix#eve-thread) | Delete a thread -- `eve thread delete <thread_id>` |

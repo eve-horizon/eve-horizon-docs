@@ -3942,7 +3942,7 @@ eve secrets export --project proj_xxx --keys GITHUB_WEBHOOK_SECRET
 
 ## eve skills {#eve-skills}
 
-Install skills from pack definitions and additional sources.
+Install developer skills, or materialize runtime skills, from pack definitions and additional sources.
 
 ```
 eve skills <subcommand> [source]
@@ -3969,6 +3969,30 @@ eve skills install org/skillpack
 eve skills install ./local/skills
 eve skills install                    # install from x-eve.packs + skills.txt
 eve skills install --skip-installed
+```
+
+`eve skills install` is for developer checkouts. Do not run it in `.eve/hooks/on-clone.sh` or in a job: Eve jobs already have their runtime skills.
+
+### eve skills materialize {#eve-skills-materialize}
+
+Put skills in place without the `skills` CLI. With `--runtime` it reads only files on disk (vendored copies); without it, `manifest` fetches remote packs to vendor them.
+
+- `eve skills materialize manifest` vendors the manifest's remote packs into `.eve/materialized-skills/` (commit that directory) and materializes the runtime skills into `.agents/skills/`.
+- `eve skills materialize skills.txt` materializes local `skills.txt` entries only; remote entries are skipped.
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--skill-mode <name>` | string | `runtime` | Manifest skill mode to resolve (`manifest` only) |
+| `--runtime` | boolean | `false` | Read remote packs from their vendored copies only; never fetch (`manifest` only) |
+| `--mode symlink\|copy` | string | `symlink` | Link or copy each skill |
+| `--agents <a,b>` | string | — | Comma-separated agent override |
+
+**Examples:**
+
+```bash
+eve skills materialize manifest                 # vendor remote packs, then commit .eve/materialized-skills/
+eve skills materialize manifest --runtime       # what a job does: vendored copies only
+eve skills materialize skills.txt
 ```
 
 ---

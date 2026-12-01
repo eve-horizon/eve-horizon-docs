@@ -18,7 +18,7 @@ Skills use Anthropic's OpenSkills `SKILL.md` format and follow a progressive dis
 
 This layered approach means agents can browse available skills cheaply (metadata only) and load full instructions only when needed. Heavy reference material stays out of the agent's context until explicitly requested.
 
-Skills are installed from manifest-declared sources into a local directory at clone time. The repository is the source of truth. No system-level skill configuration is needed.
+Skills come from sources declared in the repository and end up in a local directory: in an Eve job, Eve links the manifest's packs there when it clones the repository. The repository is the source of truth. No system-level skill configuration is needed.
 
 ```mermaid
 graph LR
@@ -119,7 +119,7 @@ The practical implication: a team can distribute skills via a shared Git reposit
 
 ## Installation
 
-Skills are installed at clone time from a manifest into the `.agents/skills/` directory. Two installation flows are supported.
+Skills end up in the `.agents/skills/` directory. Two flows are supported: AgentPacks, which Eve jobs get by default, and `skills.txt`, for developer checkouts.
 
 ### AgentPacks (preferred)
 
@@ -128,22 +128,22 @@ AgentPacks are the recommended approach. Declare packs in `.eve/manifest.yaml` u
 ```yaml
 x-eve:
   packs:
-    # Remote pack (full repo)
-    - source: github.com/eve-horizon/eve-skillpacks
-      ref: 0123456789abcdef0123456789abcdef01234567
+    # Local pack: skills at packs/my-pack/skills/<name>/SKILL.md
+    - source: ./packs/my-pack
 
-    # Remote pack (subset + pins)
-    - source: github.com/eve-horizon/eve-skillpacks
+    # Remote pack (ref required)
+    - source: eve-horizon/eve-software-factory
       ref: 0123456789abcdef0123456789abcdef01234567
-      packs: [eve-work, eve-se]
 ```
+
+A pack keeps its skills under a `skills/` directory (`skills/<name>/SKILL.md`). Write GitHub sources as `org/repo` or a full `https://` URL, not `github.com/org/repo`.
 
 Resolution produces a lockfile at `.eve/packs.lock.yaml` that pins exact versions for reproducible builds.
 
 ```bash
 eve packs status              # Show current pack state
 eve packs resolve --dry-run   # Preview resolution without writing lockfile
-eve agents sync               # Resolve and write packs.lock.yaml
+eve project sync              # Resolve and write packs.lock.yaml
 ```
 
 ### skills.txt (legacy)
@@ -173,7 +173,7 @@ Rules for `skills.txt`:
 Install with:
 
 ```bash
-./bin/eh skills install
+eve skills install
 ```
 
 This reads `skills.txt`, installs each source into `.agents/skills/`, and symlinks `.claude/skills` to `.agents/skills/` when possible.
@@ -212,7 +212,7 @@ agents:
 eve migrate skills-to-packs
 ```
 
-Review the generated YAML fragment, add it under `x-eve.packs` in `.eve/manifest.yaml`, and remove `skills.txt` once verified.
+The command prints a starting `x-eve.packs` fragment. Keep only real packs (skills under `skills/<name>/SKILL.md`, a 40-character `ref` for remote ones); sources such as `eve-horizon/eve-skillpacks` stay in `skills.txt` for developers. Then run `eve project sync`, vendor remote packs, and keep `skills.txt`.
 
 ## Pack structure
 
@@ -241,6 +241,8 @@ eve-skillpacks/
 
 Each pack includes a `README.md` documenting its purpose, audience, skills, and installation instructions.
 
+This layout is for `skills.txt`. A pack used in `x-eve.packs` keeps its skills under `skills/` (`<pack>/skills/<name>/SKILL.md`), so eve-skillpacks gives no skills as an AgentPack. To give jobs one of its skills, copy it into a local pack.
+
 ### Creating a custom skill pack
 
 **1. Create the pack directory:**
@@ -259,7 +261,7 @@ Write the `SKILL.md` file in the new directory.
 
 **3. Register the pack:**
 
-For skills.txt, add `./skillpacks/my-pack/*`. For AgentPacks, add the source under `x-eve.packs` and run `eve agents sync`.
+For skills.txt, add `./skillpacks/my-pack/*`. For AgentPacks, the skill must sit under the pack's `skills/` directory (`packs/my-pack/skills/my-skill/SKILL.md`); add `- source: ./packs/my-pack` under `x-eve.packs`, run `eve project sync`, and commit `.eve/packs.lock.yaml`.
 
 **4. Commit:** Track pack sources and the manifest. Never commit install targets (`.agents/skills/`, `.claude/skills/`).
 
@@ -273,17 +275,18 @@ For skills.txt, add `./skillpacks/my-pack/*`. For AgentPacks, add the source und
 
 Skills are integrated into the Eve job execution flow at multiple points.
 
-### Worker-side installation
+### Runtime materialization
 
-When a job runs, the worker handles skill installation automatically:
+When a job runs, the worker (or agent runtime) puts the runtime skills in place before any hook:
 
-1. Worker clones the repository.
-2. `.eve/hooks/on-clone.sh` executes.
-3. The hook prefers `./bin/eh skills install` when the project provides it.
-4. If `.agents/skills/` is already tracked in the repo, installation is skipped.
-5. Fallback: `eve-skills install` (a minimal helper bundled in worker images).
+1. The repository is cloned (or reused).
+2. By default (`skill_mode: runtime`), Eve links the manifest's AgentPacks into `.agents/skills/<name>/`: local packs from the checkout, remote packs from their vendored copy in `.eve/materialized-skills/`, with no network access. Claude Code gets `.claude/skills` and Pi `.pi/skills`; Codex and Gemini read `.agents/skills/`.
+3. `.eve/hooks/on-clone.sh` runs. It should not install skills: `eve skills install` there fetches and reinstalls them in every job.
+4. The harness starts with skills in place.
 
-Install targets (`.agents/skills/`, `.claude/skills/`) are always gitignored. Tracked sources live under repo-local pack paths and are listed in `skills.txt` or resolved from `packs.lock.yaml`.
+`skills.txt` sources are developer skills for local checkouts. Remote ones never reach jobs; local ones reach jobs only in `skill_mode: software-engineering`. See [Skills & Skill Packs](../guides/skills.md#in-eve-jobs-fast-starts) for the fast-start checklist.
+
+Install targets (`.agents/skills/`, `.claude/skills/`) are always gitignored. Tracked sources live under repo-local pack paths and are listed in `skills.txt`, resolved from `packs.lock.yaml`, or vendored under `.eve/materialized-skills/`.
 
 ### Harness integration
 
@@ -305,7 +308,7 @@ This binding tells the platform which skill to associate with the agent. The age
 
 ## Skill manifest (skills.txt) reference
 
-The `skills.txt` file is a flat manifest of skill sources. The install hook reads it and processes each line:
+The `skills.txt` file is a flat manifest of skill sources. `eve skills install` reads it and processes each line:
 
 ```txt
 # Local packs (all skills)
@@ -340,8 +343,9 @@ Skills are composable knowledge. Workflows are composable automation. Both are b
 | Command | Description |
 |---------|-------------|
 | `skill read <name>` | Read a skill's SKILL.md content and base directory |
-| `./bin/eh skills install` | Install skills from `skills.txt` |
-| [eve agents sync](/docs/reference/cli-appendix#eve-agents-sync) | Resolve AgentPacks, write lockfile, install skills |
+| [eve skills install](/docs/reference/cli-appendix#eve-skills-install) | Install developer skills from AgentPacks and `skills.txt` |
+| [eve skills materialize manifest](/docs/reference/cli-appendix#eve-skills-materialize) | Vendor remote packs into `.eve/materialized-skills/` and link runtime skills |
+| [eve project sync](/docs/reference/cli-appendix#eve-project-sync) | Resolve AgentPacks and write `.eve/packs.lock.yaml` |
 | [eve packs status](/docs/reference/cli-appendix#eve-packs-status) | Show current pack state |
 | [eve packs resolve --dry-run](/docs/reference/cli-appendix#eve-packs-resolve) | Preview pack resolution |
 | [eve migrate skills-to-packs](/docs/reference/cli-appendix#eve-migrate) | Convert skills.txt to AgentPacks |

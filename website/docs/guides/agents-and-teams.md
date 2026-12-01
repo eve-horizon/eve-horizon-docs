@@ -551,7 +551,7 @@ x-eve:
     config_path: agents/chat.yaml
   install_agents: [claude-code]
   packs:
-    - source: eve-horizon/eve-skillpacks
+    - source: eve-horizon/eve-software-factory
       ref: 0123456789abcdef0123456789abcdef01234567
 ```
 

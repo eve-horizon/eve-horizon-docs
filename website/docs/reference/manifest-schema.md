@@ -716,20 +716,19 @@ AgentPacks import agent, team, chat, and skills configuration from external repo
 
 ```yaml
 x-eve:
-  # Default agents to install skills for (defaults to [claude-code])
+  # Default agents to install skills for (defaults to [claude-code, codex, gemini-cli, pi])
   install_agents: [claude-code, codex, gemini-cli]
 
   packs:
     # Local pack
-    - source: ./skillpacks/my-pack
+    - source: ./packs/my-pack
 
     # Remote pack (ref required for remote sources)
-    - source: eve-horizon/eve-skillpacks
+    - source: eve-horizon/eve-software-factory
       ref: 0123456789abcdef0123456789abcdef01234567
-      packs: [eve-work, eve-se]
 
     # Per-pack agent override
-    - source: ./skillpacks/claude-only
+    - source: ./packs/claude-only
       install_agents: [claude-code]
 ```
 
@@ -737,12 +736,11 @@ x-eve:
 |-------|------|-------------|
 | `source` | `string` | Local path, `owner/repo`, `github:owner/repo`, or git URL |
 | `ref` | `string` | 40-character SHA (required for remote sources) |
-| `packs` | `array<string>` | Optional subset of remote pack namespaces to install |
 | `install_agents` | `array<string>` | Override which agents receive this pack's skills |
 
-Pack refs and subset filters follow the same form shown above: `source` identifies the pack source, `ref` pins the version, and optional `packs` limits which named pack groups are installed.
+`source` identifies the pack and `ref` pins the version. There is no field to pick a subset of a pack's skills. A pack keeps its skills under a `skills/` directory (`skills/<name>/SKILL.md`). Write GitHub sources as `owner/repo` or a full URL, not `github.com/owner/repo`.
 
-Packs are resolved by `eve agents sync` and locked in `.eve/packs.lock.yaml`. Use `eve packs status` to check lockfile state and drift.
+Packs are resolved by `eve project sync` and locked in `.eve/packs.lock.yaml`; commit the lockfile with the manifest. Use `eve packs status` to check lockfile state and drift.
 
 ---
 

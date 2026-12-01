@@ -329,7 +329,8 @@ The worker and agent-runtime share a common invoke module at `packages/shared/sr
 | `security-policy` | Security `CLAUDE.md` generation and placement into `CLAUDE_CONFIG_DIR` |
 | `eve-message-relay` | Bidirectional message relay for coordination threads and chat delivery |
 | `workspace-secrets` | Secret resolution, git auth, materialization, and cleanup |
-| `workspace-hooks` | Acquire and release hooks (e.g., `on-clone`, skill installation) |
+| `skill-bridge` | Runtime skill materialization into `.agents/skills/`, before any hook runs |
+| `workspace-hooks` | Acquire and release hooks (e.g., `on-clone`) |
 | `result-extraction` | Result text, JSON, token usage, and structured error extraction (including Codex formats) |
 | `harness-lifecycle` | Start/end lifecycle events with harness name, model, and duration |
 | `resource-hydration` | Resource hydration with typed events |
