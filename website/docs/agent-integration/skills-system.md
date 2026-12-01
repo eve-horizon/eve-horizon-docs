@@ -212,7 +212,7 @@ agents:
 eve migrate skills-to-packs
 ```
 
-Review the generated YAML fragment, add it under `x-eve.packs` in `.eve/manifest.yaml`, and remove `skills.txt` once verified.
+The command prints a starting `x-eve.packs` fragment. Keep only real packs (skills under `skills/<name>/SKILL.md`, a 40-character `ref` for remote ones); sources such as `eve-horizon/eve-skillpacks` stay in `skills.txt` for developers. Then run `eve project sync`, vendor remote packs, and keep `skills.txt`.
 
 ## Pack structure
 
