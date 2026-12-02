@@ -37,6 +37,22 @@ Eve runs three core deployments in the `eve` namespace, plus ephemeral runner po
 
 The worker is not deployed per-environment. It manages ephemeral runner pods that are spawned for each job attempt and destroyed after completion.
 
+### Runner pod start-up: warm pools and spares
+
+A new runner pod takes a few seconds to schedule and boot before it can take its job. Two instance settings let jobs skip that:
+
+| Setting | What it keeps | Use it when |
+|---|---|---|
+| `runner.warm_pool.chat`, `runner.warm_pool.job` | Pre-started pods shared by every project; a job claims one and the pod is then labelled with its project | Projects not under the `strict` profile, on a cluster whose network layer applies a pod's new labels at once |
+| `runner.spares.chat`, `runner.spares.job` | A spare pod per active project, created with that project's labels; a job takes one, and a new spare is started for the project's next job | `strict` projects, and any cluster that applies a running pod's new labels late (GKE Dataplane V2, for one) |
+
+Jobs of a `strict` project never take a shared warm pod: their network policies select pods by project label, which a warm pod gets only when claimed. On a cluster that applies label changes late, a claimed pod cannot reach the API for tens of seconds; keep `runner.warm_pool.*` at 0 there and use spares. `runner.spares.idle_seconds` (default 900) is how long an untaken spare waits before it exits, and `runner.spares.max_total` (default 4) caps them across the instance. Idle spares hold their class's resource requests on the runner nodes.
+
+```bash
+eve system settings set runner.spares.chat 1
+eve system settings set runner.spares.job 1
+```
+
 When web auth is enabled, the stack also includes Supabase Auth (GoTrue), an SSO broker, and Mailpit for local email capture.
 
 ### Ingress routing
