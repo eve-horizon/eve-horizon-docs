@@ -264,7 +264,7 @@ services:
 
 ### Jobs and agents
 
-- **Runner pods:** agent jobs, `script:` steps and `action: { type: run }` run in runner pods that hold no platform credential. A legacy pipeline-runner `run` step gets 400 ("use a `script:` step"). Runner pods mount no org filesystem.
+- **Runner pods:** agent jobs, `script:` steps and `action: { type: run }` run in runner pods that hold no platform credential. A legacy pipeline-runner `run` step gets 400 ("use a `script:` step"). Runner pods mount no org filesystem. They are created with the project's labels (a fresh pod or the project's spare), never taken from the shared warm pool; see [Deployment](/docs/operations/deployment#runner-pod-start-up-warm-pools-and-spares).
 - **Declared secrets:** a job whose agent (`access.secrets`) and workflow step (`secrets:`) declare no allowlist receives only its harness provider keys and the keys its env overrides reference. Declare the secrets each job needs. Starting such work needs the `secrets:use` permission.
 - **Harness selection:** name a harness or harness profile, or set `x-eve.defaults.harness_preference`; otherwise the job fails at dispatch ("no harness configured"). Harness credentials count only from project, org, system or job-actor secrets.
 - **Reserved environment names:** env overrides may not set `LD_PRELOAD`, `LD_LIBRARY_PATH`, `DYLD_*`, `BASH_ENV`, `ENV`, `PYTHONPATH` or `PYTHONSTARTUP`, and may set `SSL_CERT_DIR`, `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE` only to a single `${secret.KEY}`.
