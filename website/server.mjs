@@ -26,10 +26,10 @@ function isFile(p) {
   try { return statSync(p).isFile(); } catch { return false; }
 }
 
-function serveFile(res, filePath) {
+function serveFile(res, filePath, status = 200) {
   if (!isFile(filePath)) return false;
   const ext = extname(filePath);
-  res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+  res.writeHead(status, { "Content-Type": MIME[ext] || "application/octet-stream" });
   res.end(readFileSync(filePath));
   return true;
 }
@@ -52,8 +52,8 @@ const server = createServer((req, res) => {
   // Directory → try index.html
   if (serveFile(res, join(filePath, "index.html"))) return;
 
-  // SPA fallback
-  if (serveFile(res, join(BUILD_DIR, "404.html"))) return;
+  // Not found: Docusaurus's 404 page, with a 404 status
+  if (serveFile(res, join(BUILD_DIR, "404.html"), 404)) return;
   res.writeHead(404, { "Content-Type": "text/plain" });
   res.end("Not Found");
 });
