@@ -16,20 +16,33 @@ services:
     ports: [3000]
     environment:
       NODE_ENV: production
+      # A static site needs no Eve API token: blank the one Eve would inject.
+      EVE_SERVICE_TOKEN: ""
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))"]
       interval: 10s
       timeout: 3s
       retries: 3
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+      limits: { memory: 256Mi }
     x-eve:
       ingress:
         public: true
         port: 3000
-        alias: docs
 
+# docs.eve-horizon.dev. Eve creates the custom-domain ingress only during a
+# deploy whose DNS check finds the name pointing (DNS only, not proxied) at
+# the platform's ingress; deploy again after DNS moves.
 environments:
-  staging:
+  production:
     pipeline: deploy
+    overrides:
+      services:
+        docs:
+          x-eve:
+            ingress:
+              domains: [docs.eve-horizon.dev]
 
 pipelines:
   deploy:
@@ -45,13 +58,12 @@ pipelines:
         action: { type: release }
       - name: deploy
         depends_on: [release]
-        action: { type: deploy, env_name: staging }
+        action: { type: deploy, env_name: production }
 
 workflows:
+  # Run on demand (eve workflow run sync-docs). It has no schedule: a daily
+  # run needs a GITHUB_TOKEN that can push to main, and someone watching it.
   sync-docs:
-    trigger:
-      cron:
-        schedule: "0 9 * * *"
     hints:
       permission_policy: auto_edit
     git:
