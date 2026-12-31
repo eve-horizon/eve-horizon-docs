@@ -22,6 +22,22 @@ const MIME = {
   ".xml": "application/xml",
 };
 
+// Counts visits with Umami: no cookies, and nothing kept in the browser. It
+// loads on the real domain only, and only where STATS_ORIGIN is set.
+const STATS_ORIGIN = /^https:\/\/[a-z0-9.-]+$/.test(process.env.STATS_ORIGIN || "") ? process.env.STATS_ORIGIN : "";
+const METRICS_JS = STATS_ORIGIN
+  ? `if (location.hostname === "docs.eve-horizon.dev") {
+  const script = document.createElement("script");
+  script.src = "${STATS_ORIGIN}/script.js";
+  script.defer = true;
+  script.dataset.websiteId = "c1632411-9fd9-4f3b-8cfa-2204a070cd96";
+  script.dataset.excludeSearch = "true";
+  script.dataset.excludeHash = "true";
+  document.head.append(script);
+}
+`
+  : "// Visits are not counted here.\n";
+
 function isFile(p) {
   try { return statSync(p).isFile(); } catch { return false; }
 }
@@ -42,6 +58,12 @@ const server = createServer((req, res) => {
   if (pathname === "/api/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ status: "ok" }));
+    return;
+  }
+
+  if (pathname === "/metrics.js") {
+    res.writeHead(200, { "Content-Type": MIME[".js"], "Cache-Control": "no-cache" });
+    res.end(METRICS_JS);
     return;
   }
 

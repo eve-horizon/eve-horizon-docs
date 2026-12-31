@@ -37,6 +37,9 @@ const config: Config = {
     },
   ],
 
+  // Counts visits (server.mjs).
+  scripts: [{ src: '/metrics.js', defer: true }],
+
   url: 'https://docs.eve-horizon.dev',
   baseUrl: '/',
 

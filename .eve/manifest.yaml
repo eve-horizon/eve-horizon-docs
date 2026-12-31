@@ -18,6 +18,8 @@ services:
       NODE_ENV: production
       # A static site needs no Eve API token: blank the one Eve would inject.
       EVE_SERVICE_TOKEN: ""
+      # The Umami server that counts visits, such as https://stats.example.com.
+      STATS_ORIGIN: ${secret.STATS_ORIGIN}
     healthcheck:
       # Eve asks this over HTTP itself, and starts nothing in the container. Any other command is a new program each time, twice every interval.
       test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
