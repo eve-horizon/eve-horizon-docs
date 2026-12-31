@@ -5,6 +5,9 @@ project: evdocs
 registry: "eve"
 
 x-eve:
+  requires:
+    secrets:
+      - STATS_ORIGIN
   defaults:
     hints:
       permission_policy: auto_edit
